@@ -11,7 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from test_templates import render  # noqa: E402
+from test_templates import render
 
 folder = Path(sys.argv[1])
 (folder / "Open-Remoting.ps1").write_text(render("Open-Remoting.ps1"))

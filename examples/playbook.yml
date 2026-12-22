@@ -1,0 +1,11 @@
+---
+# Make a Vagrant box of a Windows build VM. This generalises the VM and shuts it down.
+- name: Make a Vagrant box
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: libre_devops.vagrant_box_windows
+      vars:
+        vagrant_box_windows_record:
+          BOX: example/windows-11
+          VERSION: 1.0.0
