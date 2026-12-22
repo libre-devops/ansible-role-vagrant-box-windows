@@ -1,0 +1,12 @@
+---
+# Install the role straight from GitHub, pinned to a release tag:
+#   ansible-galaxy install -r requirements.yml
+roles:
+  - name: libre_devops.vagrant_box_windows
+    src: https://github.com/libre-devops/ansible-role-vagrant-box-windows.git
+    scm: git
+    version: 1.0.0
+
+collections:
+  - name: ansible.windows
+  - name: community.windows

@@ -1,0 +1,34 @@
+---
+- name: Remove the apps Sysprep would refuse
+  ansible.windows.win_powershell:
+    script: |
+      $provisioned = (Get-AppxProvisionedPackage -Online).DisplayName
+      $extra = Get-AppxPackage -AllUsers | Where-Object {
+          -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' -and $_.Name -notin $provisioned
+      }
+      $Ansible.Changed = [bool] $extra
+      foreach ($package in $extra) {
+          Remove-AppxPackage -Package $package.PackageFullName -AllUsers -ErrorAction Continue
+      }
+      $Ansible.Result = @($extra | ForEach-Object { $_.Name })
+
+# SetupComplete.cmd turns them on again, once a new VM's own setup has finished, so Vagrant cannot
+# sign in half way through it.
+- name: Keep WinRM and OpenSSH off until each VM is set up
+  ansible.windows.win_service:
+    name: "{{ item }}"
+    start_mode: disabled
+  loop: "{{ ['sshd', 'WinRM'] if (vagrant_box_windows_openssh | bool) else ['WinRM'] }}"
+
+# Sysprep shuts the VM down, which ends this connection, so it runs as a task of its own.
+- name: Generalise Windows and shut it down
+  community.windows.win_scheduled_task:
+    name: vagrant-box-sysprep
+    username: SYSTEM
+    actions:
+      - path: C:\Windows\System32\Sysprep\sysprep.exe
+        arguments: /generalize /oobe /shutdown /quiet /mode:vm /unattend:C:\Windows\System32\Sysprep\unattend.xml
+    triggers:
+      - type: registration
+    allow_demand_start: true
+    run_level: highest

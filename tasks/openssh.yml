@@ -1,0 +1,47 @@
+---
+# From outside the VM, Windows installs capabilities only for the system account.
+- name: Install the OpenSSH server
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: SYSTEM
+  ansible.windows.win_powershell:
+    script: |
+      $capability = Get-WindowsCapability -Online -Name 'OpenSSH.Server*'
+      $Ansible.Changed = $capability.State -ne 'Installed'
+      if ($Ansible.Changed) { $capability | Add-WindowsCapability -Online | Out-Null }
+  register: __vagrant_box_windows_openssh
+  until: __vagrant_box_windows_openssh is succeeded
+  retries: 5
+  delay: 30
+
+- name: Make PowerShell the SSH shell
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\OpenSSH
+    name: DefaultShell
+    data: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    type: string
+
+- name: Make the OpenSSH folder
+  ansible.windows.win_file:
+    path: C:\ProgramData\ssh
+    state: directory
+
+# sshd reads an administrator's keys from here, not from their profile.
+- name: Let the keys in
+  ansible.windows.win_copy:
+    dest: C:\ProgramData\ssh\administrators_authorized_keys
+    content: "{{ vagrant_box_windows_authorized_keys | trim }}\n"
+
+# sshd refuses the file if anyone but the administrators and the system can write to it. The two
+# accounts are named by SID, which is the same in every language.
+- name: Restrict who can change them
+  ansible.windows.win_powershell:
+    script: |
+      $path = 'C:\ProgramData\ssh\administrators_authorized_keys'
+      $wanted = 'O:BAG:SYD:PAI(A;;FA;;;SY)(A;;FA;;;BA)'
+      $acl = Get-Acl -LiteralPath $path
+      $Ansible.Changed = $acl.GetSecurityDescriptorSddlForm('Access') -ne $wanted.Substring($wanted.IndexOf('D:'))
+      if ($Ansible.Changed) {
+          $acl.SetSecurityDescriptorSddlForm($wanted.Substring($wanted.IndexOf('D:')), 'Access')
+          Set-Acl -LiteralPath $path -AclObject $acl
+      }

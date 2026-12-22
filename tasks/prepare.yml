@@ -1,0 +1,31 @@
+---
+# Sysprep refuses an image with a Store app one user has and new users would not get, which is what
+# the Store's own updates leave behind. BitLocker's automatic encryption stops it too.
+- name: Keep Windows from changing in ways Sysprep refuses
+  ansible.windows.win_regedit:
+    path: "{{ item.path }}"
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+    type: dword
+  loop:
+    - {path: 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore', name: AutoDownload, data: 2}
+    - {path: 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent', name: DisableWindowsConsumerFeatures, data: 1}
+    - {path: 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker', name: PreventDeviceEncryption, data: 1}
+  loop_control:
+    label: "{{ item.name }}"
+
+# Without this, a local administrator who signs in over the network has only a user's rights.
+- name: Give local administrators their full rights over the network
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    name: LocalAccountTokenFilterPolicy
+    data: 1
+    type: dword
+
+- name: Stop the VM sleeping
+  ansible.windows.win_powershell:
+    script: |
+      powercfg.exe /change standby-timeout-ac 0
+      powercfg.exe /change monitor-timeout-ac 0
+      powercfg.exe /hibernate off
+  changed_when: false

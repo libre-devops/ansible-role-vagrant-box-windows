@@ -1,0 +1,8 @@
+---
+# Collections the role, its examples and its tests use.
+collections:
+  - name: ansible.windows
+    version: ">=3.0.0,<4.0.0"
+  # For win_scheduled_task.
+  - name: community.windows
+    version: ">=3.0.0,<4.0.0"

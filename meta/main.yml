@@ -1,0 +1,27 @@
+---
+galaxy_info:
+  namespace: libre_devops
+  role_name: vagrant_box_windows
+  author: Craig Thacker
+  company: Libre DevOps
+  description: >-
+    Make a Vagrant box of a Windows installation, with updates, OpenSSH and WinRM for Vagrant, then
+    Sysprep
+  license: MIT
+  min_ansible_version: "2.16"
+  issue_tracker_url: https://github.com/libre-devops/ansible-role-vagrant-box-windows/issues
+  platforms:
+    - name: Windows
+      versions:
+        - all
+  galaxy_tags:
+    - vagrant
+    - box
+    - windows
+    - hyperv
+    - sysprep
+    - openssh
+    - winrm
+    - lab
+
+dependencies: []

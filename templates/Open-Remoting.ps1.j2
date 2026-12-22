@@ -1,0 +1,32 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Opens WinRM and OpenSSH on a new VM made from the box.
+.DESCRIPTION
+    Sysprep resets some of WinRM's settings, so they are set again here rather than relied on. Both
+    services take connections only from the addresses the box was built with.
+#>
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$allowed = {{ vagrant_box_windows_remote_addresses | map('regex_replace', "^(.*)$", "'\\1'") | join(', ') }}
+
+Set-Service -Name WinRM -StartupType Automatic
+Start-Service -Name WinRM
+Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
+Set-Item -Path WSMan:\localhost\Service\AllowUnencrypted -Value $true
+Set-Item -Path WSMan:\localhost\Service\Auth\Basic -Value $true
+Set-Item -Path WSMan:\localhost\MaxTimeoutms -Value 1800000
+Set-Item -Path WSMan:\localhost\Shell\MaxMemoryPerShellMB -Value 2048
+
+Get-NetFirewallRule -Name 'WINRM-HTTP-In-TCP*' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
+{% if vagrant_box_windows_openssh | bool %}
+Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
+
+# sshd makes this VM's own host keys when it starts.
+Set-Service -Name sshd -StartupType Automatic
+Start-Service -Name sshd
+{% endif %}

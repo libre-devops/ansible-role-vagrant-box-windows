@@ -1,0 +1,39 @@
+---
+# The account Vagrant signs in with: a local administrator that already exists, usually the one the
+# answer file made. Its password goes into the answers for each VM's first boot.
+vagrant_box_windows_user: vagrant
+vagrant_box_windows_password: vagrant
+
+# The public keys OpenSSH accepts for administrators, one to a line. The default is Vagrant's own
+# well-known keys.
+vagrant_box_windows_authorized_keys: "{{ lookup('ansible.builtin.file', 'vagrant.pub') }}"
+
+# Install every update Windows Update offers, restarting as often as it takes. Titles that match one
+# of the expressions in _reject are left out.
+vagrant_box_windows_updates: true
+vagrant_box_windows_updates_reject: [Preview]
+# How many times to look for updates. Installing some makes others available.
+vagrant_box_windows_updates_rounds: 2
+
+# Install Windows' OpenSSH server, with PowerShell as its shell.
+vagrant_box_windows_openssh: true
+
+# The addresses WinRM and OpenSSH take connections from. The defaults are the VM's own subnet and
+# the private ranges, which cover Hyper-V's Default Switch and WSL.
+vagrant_box_windows_remote_addresses: [LocalSubnet, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+
+# What each VM is set to on its first boot.
+vagrant_box_windows_time_zone: GMT Standard Time
+vagrant_box_windows_locale: en-GB
+# A language the installation media has.
+vagrant_box_windows_ui_language: en-US
+
+# What the box is, written to C:\ProgramData\vagrant-box.txt as KEY=value lines. Empty writes none.
+vagrant_box_windows_record: {}
+
+# Remove superseded updates, downloads, temporary files and event logs, so the box is small.
+vagrant_box_windows_clean: true
+
+# Generalise Windows with Sysprep and shut the VM down, as the last step. false leaves it running,
+# with WinRM and OpenSSH as they were.
+vagrant_box_windows_generalise: true

@@ -1,0 +1,21 @@
+---
+- name: Read the versions
+  ansible.windows.win_powershell:
+    script: |
+      $version = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+      $defender = Get-MpComputerStatus -ErrorAction SilentlyContinue
+      $Ansible.Changed = $false
+      $Ansible.Result = [ordered]@{
+          windows  = '{0} {1}.{2}' -f $version.DisplayVersion, $version.CurrentBuild, $version.UBR
+          edition  = $version.EditionID
+          defender = if ($defender) { $defender.AMProductVersion } else { '' }
+      }
+  register: __vagrant_box_windows_versions
+
+- name: Keep them
+  ansible.builtin.set_fact:
+    vagrant_box_windows_result: "{{ __vagrant_box_windows_versions.result }}"
+
+- name: Say what was built
+  ansible.builtin.debug:
+    var: vagrant_box_windows_result

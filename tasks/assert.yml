@@ -1,0 +1,32 @@
+---
+- name: Read the account and the connection's rights
+  ansible.windows.win_powershell:
+    parameters:
+      User: "{{ vagrant_box_windows_user }}"
+    script: |
+      param([string] $User)
+      $principal = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
+      $account = Get-LocalUser -Name $User -ErrorAction SilentlyContinue
+      $members = @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | ForEach-Object { $_.SID.Value })
+      $Ansible.Changed = $false
+      $Ansible.Result = @{
+          elevated      = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+          administrator = [bool] ($account -and $account.SID.Value -in $members)
+      }
+  register: __vagrant_box_windows_account
+
+- name: Stop unless both are an administrator's
+  ansible.builtin.assert:
+    that:
+      - __vagrant_box_windows_account.result.elevated | bool
+      - __vagrant_box_windows_account.result.administrator | bool
+    fail_msg: >-
+      The connection must have administrator rights, and {{ vagrant_box_windows_user }} must be a
+      local administrator. Make the account in the answer file that installs Windows.
+    quiet: true
+
+- name: Set its password never to expire
+  ansible.windows.win_user:
+    name: "{{ vagrant_box_windows_user }}"
+    password_never_expires: true
+    update_password: on_create

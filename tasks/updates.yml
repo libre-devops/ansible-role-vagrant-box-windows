@@ -1,0 +1,12 @@
+---
+# Every category, so Defender's platform and definitions are among them.
+- name: Install every update Windows Update offers
+  ansible.windows.win_updates:
+    category_names: "*"
+    reject_list: "{{ vagrant_box_windows_updates_reject }}"
+    reboot: true
+    reboot_timeout: 3600
+  register: __vagrant_box_windows_updates
+  until: __vagrant_box_windows_updates is succeeded
+  retries: 3
+  delay: 60

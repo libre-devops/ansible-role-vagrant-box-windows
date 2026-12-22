@@ -1,0 +1,19 @@
+# Python and tooling
+.venv/
+__pycache__/
+.cache/
+.ruff_cache/
+.ansible/
+*.retry
+
+# Editors
+.idea/
+.vscode/
+
+# Never commit private keys, inventories or vault passwords.
+id_*
+*.pem
+*.key
+inventory.ini
+/inventory.yml
+.vault_pass*

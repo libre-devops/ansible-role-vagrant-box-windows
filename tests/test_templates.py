@@ -1,0 +1,86 @@
+"""Renders the role's templates and scripts and checks them without a Windows machine."""
+
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+import yaml
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+ROOT = Path(__file__).resolve().parent.parent
+NS = {"u": "urn:schemas-microsoft-com:unattend"}
+
+
+def defaults():
+    return yaml.safe_load((ROOT / "defaults" / "main.yml").read_text())
+
+
+def render(name, **variables):
+    # As Ansible's template module sets Jinja up.
+    env = Environment(
+        loader=FileSystemLoader(ROOT / "templates"),
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        keep_trailing_newline=True,
+    )
+    env.filters["bool"] = bool
+    env.filters["regex_replace"] = lambda value, pattern, replacement: re.sub(pattern, replacement, value)
+    return env.get_template(f"{name}.j2").render(defaults() | variables)
+
+
+def answer(root, path):
+    element = root.find(path, NS)
+    assert element is not None, path
+    return element.text
+
+
+def test_the_answers_are_well_formed_and_ask_nothing():
+    root = ET.fromstring(render("unattend.xml").encode())
+    assert answer(root, ".//u:ComputerName") == "*"
+    assert answer(root, ".//u:LocalAccount/u:Name") == "vagrant"
+    assert answer(root, ".//u:LocalAccount/u:Group") == "Administrators"
+    assert answer(root, ".//u:TimeZone") == "GMT Standard Time"
+    for page in ("HideEULAPage", "HideOnlineAccountScreens", "HideWirelessSetupInOOBE"):
+        assert answer(root, f".//u:{page}") == "true"
+
+
+def test_a_password_with_markup_in_it_survives():
+    password = "a<b&c>\"d'"
+    root = ET.fromstring(render("unattend.xml", vagrant_box_windows_password=password).encode())
+    assert answer(root, ".//u:LocalAccount/u:Password/u:Value") == password
+
+
+def test_only_the_passes_sysprep_leaves_are_answered():
+    root = ET.fromstring(render("unattend.xml").encode())
+    assert [settings.get("pass") for settings in root.findall("u:settings", NS)] == ["specialize", "oobeSystem"]
+
+
+def test_remoting_opens_to_the_addresses_given():
+    script = render("Open-Remoting.ps1", vagrant_box_windows_remote_addresses=["LocalSubnet", "192.0.2.0/24"])
+    assert "$allowed = 'LocalSubnet', '192.0.2.0/24'\n" in script
+    assert script.count("-RemoteAddress $allowed") == 2
+
+
+@pytest.mark.parametrize("openssh", [True, False])
+def test_sshd_is_started_only_when_it_is_installed(openssh):
+    script = render("Open-Remoting.ps1", vagrant_box_windows_openssh=openssh)
+    assert ("Start-Service -Name sshd" in script) is openssh
+    assert "Start-Service -Name WinRM" in script
+
+
+def test_the_keys_are_vagrants_well_known_ones():
+    lines = (ROOT / "files" / "vagrant.pub").read_text().splitlines()
+    assert [line.split()[0] for line in lines] == ["ssh-ed25519", "ssh-rsa"]
+    assert all(line.endswith("vagrant insecure public key") for line in lines)
+
+
+def test_every_variable_is_specified_with_the_same_default():
+    spec = yaml.safe_load((ROOT / "meta" / "argument_specs.yml").read_text())["argument_specs"]["main"]["options"]
+    given = defaults()
+    assert spec.keys() == given.keys()
+    for name, option in spec.items():
+        if "default" in option:
+            assert option["default"] == given[name], name
+    readme = (ROOT / "README.md").read_text()
+    assert [name for name in given if f"| `{name}` |" not in readme] == []

@@ -1,0 +1,39 @@
+---
+# Turns a running Windows installation into the disk of a Vagrant box. Everything that can change
+# Windows comes before Sysprep, which is the last step and shuts the VM down.
+
+- name: Wait for the connection
+  ansible.builtin.wait_for_connection:
+    timeout: 600
+
+- name: Check the account
+  ansible.builtin.include_tasks: assert.yml
+
+- name: Prepare Windows for Sysprep
+  ansible.builtin.include_tasks: prepare.yml
+
+- name: Install updates
+  ansible.builtin.include_tasks: updates.yml
+  loop: "{{ range(1, vagrant_box_windows_updates_rounds | int + 1) | list }}"
+  loop_control:
+    loop_var: __vagrant_box_windows_round
+    label: "round {{ __vagrant_box_windows_round }}"
+  when: vagrant_box_windows_updates | bool
+
+- name: Set OpenSSH up
+  ansible.builtin.include_tasks: openssh.yml
+  when: vagrant_box_windows_openssh | bool
+
+- name: Set the first boot up
+  ansible.builtin.include_tasks: first_boot.yml
+
+- name: Clean up
+  ansible.builtin.include_tasks: clean.yml
+  when: vagrant_box_windows_clean | bool
+
+- name: Read what was built
+  ansible.builtin.include_tasks: report.yml
+
+- name: Generalise
+  ansible.builtin.include_tasks: generalise.yml
+  when: vagrant_box_windows_generalise | bool

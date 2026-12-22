@@ -1,0 +1,18 @@
+---
+- name: Clear what the installation and the updates left behind
+  ansible.windows.win_powershell:
+    script: |
+      Dism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase /Quiet
+      if ($LASTEXITCODE -notin 0, 3010) { throw "DISM failed ($LASTEXITCODE)." }
+      Stop-Service -Name wuauserv, bits -Force -ErrorAction SilentlyContinue
+      $leftovers = 'C:\Windows\SoftwareDistribution\Download\*', 'C:\Windows\Temp\*', 'C:\Windows\Logs\CBS\*'
+      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -Path $leftovers
+      foreach ($log in Get-WinEvent -ListLog * -ErrorAction SilentlyContinue | Where-Object RecordCount) {
+          try { [System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog($log.LogName) }
+          catch { Write-Verbose "$($log.LogName) stays: $_" }
+      }
+      # Hands the free space back to the hypervisor.
+      Optimize-Volume -DriveLetter C -ReTrim
+  async: 3600
+  poll: 15
+  changed_when: true

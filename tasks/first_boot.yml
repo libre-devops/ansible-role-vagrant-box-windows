@@ -1,0 +1,23 @@
+---
+- name: Make the folder Windows Setup runs its last script from
+  ansible.windows.win_file:
+    path: C:\Windows\Setup\Scripts
+    state: directory
+
+- name: Write the scripts that open WinRM and OpenSSH on each new VM
+  ansible.windows.win_template:
+    src: "{{ item }}.j2"
+    dest: "C:\\Windows\\Setup\\Scripts\\{{ item }}"
+  loop: [SetupComplete.cmd, Open-Remoting.ps1]
+
+- name: Write the answers for each VM's first boot
+  ansible.windows.win_template:
+    src: unattend.xml.j2
+    dest: C:\Windows\System32\Sysprep\unattend.xml
+  no_log: true
+
+- name: Record what the box is
+  ansible.windows.win_copy:
+    dest: C:\ProgramData\vagrant-box.txt
+    content: "{% for key, value in vagrant_box_windows_record.items() %}{{ key }}={{ value }}\r\n{% endfor %}"
+  when: vagrant_box_windows_record | length > 0

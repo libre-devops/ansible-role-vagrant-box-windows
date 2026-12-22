@@ -1,0 +1,85 @@
+---
+argument_specs:
+  main:
+    short_description: Make a Vagrant box of a Windows installation
+    description:
+      - Changes a Windows installation into the disk of a Vagrant box - every update,
+        OpenSSH and WinRM for Vagrant, the answers for each VM's first boot, then Sysprep,
+        which shuts the VM down.
+      - Does not install Windows or pack the box, which the image build around it does.
+    author:
+      - Craig Thacker
+    options:
+      vagrant_box_windows_user:
+        description:
+          - The account Vagrant signs in with. It must be a local administrator already.
+        type: str
+        default: vagrant
+      vagrant_box_windows_password:
+        description:
+          - Its password, which goes into the answers for each VM's first boot.
+        type: str
+        default: vagrant
+      vagrant_box_windows_authorized_keys:
+        description:
+          - The public keys OpenSSH accepts for administrators, one to a line.
+        type: str
+      vagrant_box_windows_updates:
+        description:
+          - Install every update Windows Update offers, restarting as often as it takes.
+        type: bool
+        default: true
+      vagrant_box_windows_updates_reject:
+        description:
+          - Leave out updates whose titles match one of these expressions.
+        type: list
+        elements: str
+        default: [Preview]
+      vagrant_box_windows_updates_rounds:
+        description:
+          - How many times to look for updates. Installing some makes others available.
+        type: int
+        default: 2
+      vagrant_box_windows_openssh:
+        description:
+          - Install Windows' OpenSSH server, with PowerShell as its shell.
+        type: bool
+        default: true
+      vagrant_box_windows_remote_addresses:
+        description:
+          - The addresses WinRM and OpenSSH take connections from.
+        type: list
+        elements: str
+        default: [LocalSubnet, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      vagrant_box_windows_time_zone:
+        description:
+          - The time zone of each VM.
+        type: str
+        default: GMT Standard Time
+      vagrant_box_windows_locale:
+        description:
+          - The formats, keyboard and system locale of each VM.
+        type: str
+        default: en-GB
+      vagrant_box_windows_ui_language:
+        description:
+          - The display language of each VM. The installation must have it.
+        type: str
+        default: en-US
+      vagrant_box_windows_record:
+        description:
+          - What the box is, written to C:\ProgramData\vagrant-box.txt as KEY=value
+            lines. Empty writes none.
+        type: dict
+        default: {}
+      vagrant_box_windows_clean:
+        description:
+          - Remove superseded updates, downloads, temporary files and event logs, so the
+            box is small.
+        type: bool
+        default: true
+      vagrant_box_windows_generalise:
+        description:
+          - Generalise Windows with Sysprep and shut the VM down, as the last step.
+        type: bool
+        default: true
