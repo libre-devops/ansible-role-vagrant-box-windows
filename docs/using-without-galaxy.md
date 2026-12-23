@@ -41,7 +41,7 @@ git clone --branch 1.0.0 https://github.com/libre-devops/ansible-role-vagrant-bo
 
 ```bash
 git -C roles/libre_devops.vagrant_box_windows fetch --tags
-git -C roles/libre_devops.vagrant_box_windows checkout 1.1.0
+git -C roles/libre_devops.vagrant_box_windows checkout 1.1.1
 ```
 
 If your playbooks are in a git repository, a submodule records the exact commit in it, so everyone who clones the repository gets the same role:
