@@ -1,4 +1,17 @@
 ---
+# Windows and OneDrive go on installing apps for a few minutes after an account's first sign-in. One
+# that arrives after the next task makes Sysprep fail. Event 400 is a finished installation.
+- name: Wait until no app has been installed for two minutes
+  ansible.windows.win_powershell:
+    script: |
+      $installed = @{ LogName = 'Microsoft-Windows-AppXDeploymentServer/Operational'; Id = 400; StartTime = (Get-Date).AddMinutes(-2) }
+      $Ansible.Changed = $false
+      $Ansible.Result = [bool] (Get-WinEvent -FilterHashtable $installed -MaxEvents 1 -ErrorAction SilentlyContinue)
+  register: __vagrant_box_windows_apps
+  until: not (__vagrant_box_windows_apps.result | bool)
+  retries: 60
+  delay: 15
+
 - name: Remove the apps Sysprep would refuse
   ansible.windows.win_powershell:
     script: |

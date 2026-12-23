@@ -8,8 +8,8 @@
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="specialize">
     <component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
-      <!-- Vagrant gives a Hyper-V VM its disk after its network card, so each start would first spend
-           a minute trying to boot from the network. -->
+      <!-- Vagrant gives a Hyper-V VM its disk after its network card, so Windows Server would spend
+           a minute of every start trying to boot from the network. -->
       <RunSynchronous>
         <RunSynchronousCommand wcm:action="add">
           <Order>1</Order>

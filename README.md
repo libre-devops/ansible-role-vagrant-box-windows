@@ -60,8 +60,9 @@ The role generalises the machine and shuts it down. Run it on a build VM, never 
 | Platform | Tested |
 |---|---|
 | Windows 11 Pro | By hand, as a box on Hyper-V |
+| Windows Server 2025 Standard, with the desktop | By hand, as a box on Hyper-V |
 
-Windows Server is not tested.
+Other editions, Server Core among them, are not tested.
 
 ## Installation
 

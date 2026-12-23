@@ -8,9 +8,13 @@ Notable changes to this role. The format follows [Keep a Changelog](https://keep
 
 - Windows Server. Sysprep clears the built-in Administrator's password, and Windows Server stops at a new VM's first boot to ask for one. The answers now give it `vagrant_box_windows_password`.
 
+### Fixed
+
+- The role waits for Windows to finish installing apps before it runs Sysprep. Run within a few minutes of the account's first sign-in, with updates off, it could remove the apps Sysprep refuses just before OneDrive added another.
+
 ### Changed
 
-- Each new VM boots from its disk first. Vagrant makes a Hyper-V VM that tries the network first, which added a minute to every start.
+- Each new VM boots from its disk first. Vagrant makes a Hyper-V VM that tries the network first, which adds a minute to every start of Windows Server.
 
 ## 1.0.0 - 2026-12-23
 
