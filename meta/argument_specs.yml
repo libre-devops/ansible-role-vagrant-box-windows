@@ -17,7 +17,7 @@ argument_specs:
         default: vagrant
       vagrant_box_windows_password:
         description:
-          - Its password, which goes into the answers for each VM's first boot.
+          - Its password, which goes into the answers for each VM's first boot. On Windows Server, the built-in Administrator gets it too.
         type: str
         default: vagrant
       vagrant_box_windows_authorized_keys:

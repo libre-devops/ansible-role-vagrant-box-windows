@@ -4,6 +4,8 @@ Notable changes to this role. The format follows [Keep a Changelog](https://keep
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-23
+
 ### Added
 
 - Windows Server. Sysprep clears the built-in Administrator's password, and Windows Server stops at a new VM's first boot to ask for one. The answers now give it `vagrant_box_windows_password`.

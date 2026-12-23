@@ -64,6 +64,11 @@ The role generalises the machine and shuts it down. Run it on a build VM, never 
 
 Other editions, Server Core among them, are not tested.
 
+Two things to know:
+
+- Sysprep uses up one of Windows' licence resets. The Windows Server 2025 evaluation has none left afterwards, so Sysprep fails with `0xc004d307` in a VM made from the image.
+- Rarely, Windows restarts part way through a VM's first boot and never opens remoting. Make the VM again.
+
 ## Installation
 
 ```bash

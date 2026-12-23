@@ -1,6 +1,7 @@
 ---
 # The account Vagrant signs in with: a local administrator that already exists, usually the one the
-# answer file made. Its password goes into the answers for each VM's first boot.
+# answer file made. Its password goes into the answers for each VM's first boot. On Windows Server, the
+# built-in Administrator gets it too.
 vagrant_box_windows_user: vagrant
 vagrant_box_windows_password: vagrant
 
