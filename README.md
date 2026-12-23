@@ -25,7 +25,7 @@ Turns a Windows installation into the disk of a Vagrant box: every update, OpenS
 | Prepare | Stops the Store's updates, consumer apps and automatic BitLocker, each of which makes Sysprep fail. |
 | Updates | Installs everything Windows Update offers, Defender's platform included, restarting as often as it takes. |
 | OpenSSH | Installs Windows' OpenSSH server with PowerShell as its shell, and lets Vagrant's two well-known public keys in. |
-| First boot | Writes the answers each new VM starts with: its own name and SID, the `vagrant` administrator, and no questions. |
+| First boot | Writes the answers each new VM starts with: its own name and SID, the `vagrant` administrator, its disk as the first thing to boot from, and no questions. |
 | Clean | Removes superseded updates, downloads, temporary files and event logs. |
 | Generalise | Turns WinRM and OpenSSH off, then runs Sysprep, which shuts the VM down. Each new VM signs `vagrant` in once, when its own setup has finished, and that turns them on. |
 
@@ -93,7 +93,7 @@ When the VM has shut down, its disk is ready to pack. Set `vagrant_box_windows_g
 | Variable | Default | Purpose |
 |---|---|---|
 | `vagrant_box_windows_user` | `vagrant` | The account Vagrant signs in with. It must be a local administrator already. |
-| `vagrant_box_windows_password` | `vagrant` | Its password, which goes into the answers for each VM's first boot. |
+| `vagrant_box_windows_password` | `vagrant` | Its password, which goes into the answers for each VM's first boot. On Windows Server, the built-in Administrator gets it too. |
 | `vagrant_box_windows_authorized_keys` | Vagrant's two well-known keys | The public keys OpenSSH accepts for administrators, one to a line. |
 | `vagrant_box_windows_updates` | `true` | Install every update Windows Update offers, restarting as often as it takes. |
 | `vagrant_box_windows_updates_reject` | `[Preview]` | Leave out updates whose titles match one of these expressions. |

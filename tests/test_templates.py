@@ -68,6 +68,12 @@ def test_remoting_opens_at_one_automatic_sign_in_of_the_boxs_account():
     assert f"dest: {script}\n" in (ROOT / "tasks" / "first_boot.yml").read_text()
 
 
+def test_a_new_vm_boots_from_its_disk_first():
+    root = ET.fromstring(render("unattend.xml").encode())
+    command = answer(root, "u:settings[@pass='specialize']//u:RunSynchronousCommand/u:Path")
+    assert command == "bcdedit.exe /set {fwbootmgr} displayorder {bootmgr} /addfirst"
+
+
 def test_only_the_passes_sysprep_leaves_are_answered():
     root = ET.fromstring(render("unattend.xml").encode())
     assert [settings.get("pass") for settings in root.findall("u:settings", NS)] == ["specialize", "oobeSystem"]
