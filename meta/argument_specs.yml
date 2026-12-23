@@ -66,6 +66,11 @@ argument_specs:
           - The display language of each VM. The installation must have it.
         type: str
         default: en-US
+      vagrant_box_windows_retry_setup:
+        description:
+          - Run Windows' own setup again on a VM where it fails at the first boot.
+        type: bool
+        default: true
       vagrant_box_windows_record:
         description:
           - What the box is, written to C:\ProgramData\vagrant-box.txt as KEY=value

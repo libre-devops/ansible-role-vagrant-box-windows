@@ -29,6 +29,10 @@ vagrant_box_windows_locale: en-GB
 # A language the installation media has.
 vagrant_box_windows_ui_language: en-US
 
+# Run Windows' own setup again on a VM where it fails at the first boot. Without this, about one new
+# Windows 11 VM in 20 stops at "Why did my PC restart?" and Vagrant cannot reach it.
+vagrant_box_windows_retry_setup: true
+
 # What the box is, written to C:\ProgramData\vagrant-box.txt as KEY=value lines. Empty writes none.
 vagrant_box_windows_record: {}
 

@@ -67,7 +67,7 @@ Other editions, Server Core among them, are not tested.
 Two things to know:
 
 - Sysprep uses up one of Windows' licence resets. The Windows Server 2025 evaluation has none left afterwards, so Sysprep fails with `0xc004d307` in a VM made from the image.
-- Rarely, Windows restarts part way through a VM's first boot and never opens remoting. Make the VM again.
+- The app that runs Windows 11's setup fails on about one new VM in 20. Windows then restarts and waits at "Why did my PC restart?" for a click. A startup task runs setup again and signs the account in, so that VM takes two to six minutes to come up. `C:\Windows\Setup\Scripts\Watch-FirstBoot.log` says if it happened. The task removes itself once WinRM is open, and `vagrant_box_windows_retry_setup: false` leaves it out.
 
 ## Installation
 
@@ -109,6 +109,7 @@ When the VM has shut down, its disk is ready to pack. Set `vagrant_box_windows_g
 | `vagrant_box_windows_time_zone` | `GMT Standard Time` | The time zone of each VM. |
 | `vagrant_box_windows_locale` | `en-GB` | The formats, keyboard and system locale of each VM. |
 | `vagrant_box_windows_ui_language` | `en-US` | The display language of each VM. The installation must have it. |
+| `vagrant_box_windows_retry_setup` | `true` | Run Windows' own setup again on a VM where it fails at the first boot. |
 | `vagrant_box_windows_record` | `{}` | What the box is, written to `C:\ProgramData\vagrant-box.txt` as `KEY=value` lines. Empty writes none. |
 | `vagrant_box_windows_clean` | `true` | Remove superseded updates, downloads, temporary files and event logs, so the box is small. |
 | `vagrant_box_windows_generalise` | `true` | Generalise Windows with Sysprep and shut the VM down, as the last step. |

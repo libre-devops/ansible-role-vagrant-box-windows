@@ -1,0 +1,63 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Gets a new VM through its first boot when Windows' own setup fails.
+.DESCRIPTION
+    Runs at startup until Open-Remoting.ps1 has opened WinRM, then removes itself. On a VM that sets
+    itself up it only waits.
+
+    The app that runs Windows 11's setup sometimes fails. Windows then cancels the automatic sign-in,
+    restarts, and waits at "Why did my PC restart?" for someone to select Next. This runs setup again,
+    then puts the sign-in back. WinRM must not open without it: until the account has signed in,
+    Windows never starts a scheduled task for it, which is how Vagrant runs a provisioner.
+#>
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$log = "$PSScriptRoot\Watch-FirstBoot.log"
+$setupApp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE'
+$winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+$again = 'Windows setup failed: running it again'
+$signIn = 'Setup has finished: signing the account in'
+
+function Write-Log([string] $Text) { Add-Content -Path $log -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Text" }
+function Get-Count([string] $Text) { @(Select-String -Path $log -SimpleMatch $Text).Count }
+function Restart-Now { shutdown.exe /r /t 0 /f; exit 0 }
+
+Write-Log 'Started'
+$answers = [xml] (Get-Content -Raw -Path 'C:\Windows\System32\Sysprep\unattend.xml')
+$account = $answers.SelectSingleNode("//*[local-name()='AutoLogon']")
+
+$seconds = 0
+while ((Get-Service -Name WinRM).StartType -eq 'Disabled') {
+    if ((Get-Item $setupApp).GetValue('RecoveryOOBEEnabled') -eq 1) {
+        if ((Get-Count $again) -ge 5) { Write-Log 'Gave up'; exit 1 }
+        Write-Log $again
+        Remove-ItemProperty -Path $setupApp -Name RecoveryOOBEEnabled
+        Restart-Now
+    }
+    if (Get-Count $again) {
+        $setup = Get-Item HKLM:\SYSTEM\Setup
+        $signedIn = ("$((Get-CimInstance Win32_ComputerSystem).UserName)" -split '\\')[-1] -eq $account.Username
+        # Windows signs a temporary account in for its setup app, so a sign-in to come is not the end.
+        $busy = $setup.GetValue('SetupType') -ne 0 -or $setup.GetValue('OOBEInProgress') -ne 0 -or
+            (Get-Item $winlogon).GetValue('AutoAdminLogon') -eq '1'
+        $seconds = if ($busy -or $signedIn) { 0 } else { $seconds + 5 }
+        if ($seconds -ge 30) {
+            if ((Get-Count $signIn) -ge 5) { Write-Log 'Gave up'; exit 1 }
+            Write-Log $signIn
+            Set-ItemProperty -Path $winlogon -Name DefaultUserName -Value $account.Username
+            Set-ItemProperty -Path $winlogon -Name DefaultPassword -Value $account.Password.Value
+            Set-ItemProperty -Path $winlogon -Name AutoLogonCount -Value 1 -Type DWord
+            Set-ItemProperty -Path $winlogon -Name AutoAdminLogon -Value '1'
+            Restart-Now
+        }
+    }
+    Start-Sleep -Seconds 5
+}
+
+Write-Log 'Remoting is open'
+Remove-ItemProperty -Path $winlogon -Name DefaultPassword -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName vagrant-box-first-boot -Confirm:$false

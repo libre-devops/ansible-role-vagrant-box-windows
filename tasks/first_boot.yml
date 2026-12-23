@@ -9,6 +9,12 @@
     src: Open-Remoting.ps1.j2
     dest: C:\Windows\Setup\Scripts\Open-Remoting.ps1
 
+- name: Write the script that runs Windows' setup again when it fails
+  ansible.windows.win_template:
+    src: Watch-FirstBoot.ps1.j2
+    dest: C:\Windows\Setup\Scripts\Watch-FirstBoot.ps1
+  when: vagrant_box_windows_retry_setup | bool
+
 - name: Write the answers for each VM's first boot
   ansible.windows.win_template:
     src: unattend.xml.j2

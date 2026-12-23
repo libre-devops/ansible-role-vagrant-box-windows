@@ -93,6 +93,37 @@ def test_sshd_is_started_only_when_it_is_installed(openssh):
     assert script.index("Enable-PSRemoting") > script.find("Start-Service -Name sshd")
 
 
+def test_the_first_boot_watcher_is_started_from_where_it_is_written():
+    tasks = {
+        task["name"]: task
+        for name in ("first_boot", "generalise")
+        for task in yaml.safe_load((ROOT / "tasks" / f"{name}.yml").read_text())
+    }
+    written = tasks["Write the script that runs Windows' setup again when it fails"]
+    started = tasks["Watch each VM's first boot"]
+    task = started["community.windows.win_scheduled_task"]
+    assert task["actions"][0]["arguments"].split()[-1] == written["ansible.windows.win_template"]["dest"]
+    assert task["triggers"] == [{"type": "boot"}]
+    assert written["when"] == started["when"] == "vagrant_box_windows_retry_setup | bool"
+    # It removes its own task, so the names have to agree.
+    assert f"Unregister-ScheduledTask -TaskName {task['name']} " in render("Watch-FirstBoot.ps1")
+    # At a start that finds WinRM on, it would remove itself before Sysprep.
+    names = list(tasks)
+    assert names.index("Keep WinRM and OpenSSH off until each VM is set up") < names.index(started["name"])
+    assert names.index(started["name"]) < names.index("Generalise Windows and shut it down")
+
+
+def test_the_first_boot_watcher_reads_the_account_from_the_answers():
+    script = render("Watch-FirstBoot.ps1", vagrant_box_windows_password="s3cret")
+    assert "s3cret" not in script
+    answers = next(
+        task["ansible.windows.win_template"]["dest"]
+        for task in yaml.safe_load((ROOT / "tasks" / "first_boot.yml").read_text())
+        if task.get("ansible.windows.win_template", {}).get("src") == "unattend.xml.j2"
+    )
+    assert f"'{answers}'" in script
+
+
 def test_the_keys_are_vagrants_well_known_ones():
     lines = (ROOT / "files" / "vagrant.pub").read_text().splitlines()
     assert [line.split()[0] for line in lines] == ["ssh-ed25519", "ssh-rsa"]

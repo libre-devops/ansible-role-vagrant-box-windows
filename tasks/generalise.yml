@@ -33,6 +33,21 @@
     start_mode: disabled
   loop: "{{ ['sshd', 'WinRM'] if (vagrant_box_windows_openssh | bool) else ['WinRM'] }}"
 
+# Registered this late because it removes itself at a start that finds WinRM on.
+- name: Watch each VM's first boot
+  community.windows.win_scheduled_task:
+    name: vagrant-box-first-boot
+    username: SYSTEM
+    actions:
+      - path: powershell.exe
+        arguments: -NoProfile -ExecutionPolicy Bypass -File C:\Windows\Setup\Scripts\Watch-FirstBoot.ps1
+    triggers:
+      - type: boot
+    disallow_start_if_on_batteries: false
+    stop_if_going_on_batteries: false
+    run_level: highest
+  when: vagrant_box_windows_retry_setup | bool
+
 # The task below starts when it is registered, so one from an earlier attempt would never start.
 - name: Remove the Sysprep task of an earlier attempt
   community.windows.win_scheduled_task:

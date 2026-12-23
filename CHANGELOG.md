@@ -4,6 +4,10 @@ Notable changes to this role. The format follows [Keep a Changelog](https://keep
 
 ## Unreleased
 
+### Fixed
+
+- A new Windows 11 VM no longer stops at "Why did my PC restart?" when the app that runs Windows' setup fails, which happened on about one first boot in 20. A startup task runs setup again and signs the account in. `vagrant_box_windows_retry_setup: false` leaves it out.
+
 ## 1.1.0 - 2026-12-23
 
 ### Added
