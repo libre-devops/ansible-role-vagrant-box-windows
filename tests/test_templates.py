@@ -26,7 +26,7 @@ def render(name, **variables):
     )
     env.filters["bool"] = bool
     env.filters["regex_replace"] = lambda value, pattern, replacement: re.sub(pattern, replacement, value)
-    return env.get_template(f"{name}.j2").render(defaults() | variables)
+    return env.get_template(f"{name}.j2").render(defaults() | {"__vagrant_box_windows_server": False} | variables)
 
 
 def answer(root, path):
@@ -50,6 +50,14 @@ def test_a_password_with_markup_in_it_survives():
     root = ET.fromstring(render("unattend.xml", vagrant_box_windows_password=password).encode())
     assert answer(root, ".//u:LocalAccount/u:Password/u:Value") == password
     assert answer(root, ".//u:AutoLogon/u:Password/u:Value") == password
+
+
+@pytest.mark.parametrize("server", [True, False])
+def test_only_windows_server_is_given_an_administrator_password(server):
+    given = {"vagrant_box_windows_password": "a<b", "__vagrant_box_windows_server": server}
+    root = ET.fromstring(render("unattend.xml", **given).encode())
+    passwords = [value.text for value in root.findall(".//u:AdministratorPassword/u:Value", NS)]
+    assert passwords == (["a<b"] if server else [])
 
 
 def test_remoting_opens_at_one_automatic_sign_in_of_the_boxs_account():

@@ -1,5 +1,5 @@
 ---
-- name: Read the account and the connection's rights
+- name: Read the account, the connection's rights and the kind of Windows
   ansible.windows.win_powershell:
     parameters:
       User: "{{ vagrant_box_windows_user }}"
@@ -12,6 +12,7 @@
       $Ansible.Result = @{
           elevated      = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
           administrator = [bool] ($account -and $account.SID.Value -in $members)
+          server        = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').InstallationType -like 'Server*'
       }
   register: __vagrant_box_windows_account
 

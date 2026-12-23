@@ -13,6 +13,8 @@
   ansible.windows.win_template:
     src: unattend.xml.j2
     dest: C:\Windows\System32\Sysprep\unattend.xml
+  vars:
+    __vagrant_box_windows_server: "{{ __vagrant_box_windows_account.result.server }}"
   no_log: true
 
 - name: Record what the box is

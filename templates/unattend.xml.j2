@@ -28,6 +28,13 @@
         <ProtectYourPC>3</ProtectYourPC>
       </OOBE>
       <UserAccounts>
+{% if __vagrant_box_windows_server | bool %}
+        <!-- Sysprep clears it, and Windows Server stops to ask for a new one. -->
+        <AdministratorPassword>
+          <Value>{{ vagrant_box_windows_password | e }}</Value>
+          <PlainText>true</PlainText>
+        </AdministratorPassword>
+{% endif %}
         <LocalAccounts>
           <LocalAccount wcm:action="add">
             <Name>{{ vagrant_box_windows_user | e }}</Name>
