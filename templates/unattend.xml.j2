@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Sets up each VM made from the box on its first boot, after Sysprep: its own random name (a
-  Vagrantfile's config.vm.hostname replaces it), no questions, and Vagrant's account.
-  SetupComplete.cmd then opens WinRM and OpenSSH, last, so Vagrant cannot sign in half way through.
+  Vagrantfile's config.vm.hostname replaces it), no questions, and Vagrant's account. Windows signs
+  the account in once, which it does only when it has finished setting itself up, and that opens
+  OpenSSH and WinRM.
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="specialize">
@@ -38,6 +39,22 @@
           </LocalAccount>
         </LocalAccounts>
       </UserAccounts>
+      <AutoLogon>
+        <Enabled>true</Enabled>
+        <LogonCount>1</LogonCount>
+        <Username>{{ vagrant_box_windows_user | e }}</Username>
+        <Password>
+          <Value>{{ vagrant_box_windows_password | e }}</Value>
+          <PlainText>true</PlainText>
+        </Password>
+      </AutoLogon>
+      <FirstLogonCommands>
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Windows\Setup\Scripts\Open-Remoting.ps1</CommandLine>
+          <Description>Open OpenSSH and WinRM</Description>
+        </SynchronousCommand>
+      </FirstLogonCommands>
     </component>
   </settings>
 </unattend>

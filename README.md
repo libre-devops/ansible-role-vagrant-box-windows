@@ -27,7 +27,7 @@ Turns a Windows installation into the disk of a Vagrant box: every update, OpenS
 | OpenSSH | Installs Windows' OpenSSH server with PowerShell as its shell, and lets Vagrant's two well-known public keys in. |
 | First boot | Writes the answers each new VM starts with: its own name and SID, the `vagrant` administrator, and no questions. |
 | Clean | Removes superseded updates, downloads, temporary files and event logs. |
-| Generalise | Turns WinRM and OpenSSH off, then runs Sysprep, which shuts the VM down. Each new VM turns them on when its own setup has finished. |
+| Generalise | Turns WinRM and OpenSSH off, then runs Sysprep, which shuts the VM down. Each new VM signs `vagrant` in once, when its own setup has finished, and that turns them on. |
 
 It does not install Windows or pack the box. [vagrant-boxes](https://github.com/libre-devops/vagrant-boxes) does both, on Hyper-V.
 

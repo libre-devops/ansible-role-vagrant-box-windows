@@ -1,4 +1,0 @@
-@echo off
-rem Windows runs this once, as SYSTEM, when a new VM's setup has finished. WinRM and OpenSSH are off
-rem in the box until now, so nothing signs in before Windows' own restart.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Open-Remoting.ps1" > "%~dp0Open-Remoting.log" 2>&1

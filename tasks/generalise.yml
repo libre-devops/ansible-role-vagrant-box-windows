@@ -12,7 +12,7 @@
       }
       $Ansible.Result = @($extra | ForEach-Object { $_.Name })
 
-# SetupComplete.cmd turns them on again, once a new VM's own setup has finished, so Vagrant cannot
+# Open-Remoting.ps1 turns them on again, once a new VM's own setup has finished, so Vagrant cannot
 # sign in half way through it.
 - name: Keep WinRM and OpenSSH off until each VM is set up
   ansible.windows.win_service:
@@ -20,7 +20,14 @@
     start_mode: disabled
   loop: "{{ ['sshd', 'WinRM'] if (vagrant_box_windows_openssh | bool) else ['WinRM'] }}"
 
+# The task below starts when it is registered, so one from an earlier attempt would never start.
+- name: Remove the Sysprep task of an earlier attempt
+  community.windows.win_scheduled_task:
+    name: vagrant-box-sysprep
+    state: absent
+
 # Sysprep shuts the VM down, which ends this connection, so it runs as a task of its own.
+# Open-Remoting.ps1 removes the task from each new VM.
 - name: Generalise Windows and shut it down
   community.windows.win_scheduled_task:
     name: vagrant-box-sysprep

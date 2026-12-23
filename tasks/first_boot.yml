@@ -1,14 +1,13 @@
 ---
-- name: Make the folder Windows Setup runs its last script from
+- name: Make the folder for the first boot's script
   ansible.windows.win_file:
     path: C:\Windows\Setup\Scripts
     state: directory
 
-- name: Write the scripts that open WinRM and OpenSSH on each new VM
+- name: Write the script that opens OpenSSH and WinRM on each new VM
   ansible.windows.win_template:
-    src: "{{ item }}.j2"
-    dest: "C:\\Windows\\Setup\\Scripts\\{{ item }}"
-  loop: [SetupComplete.cmd, Open-Remoting.ps1]
+    src: Open-Remoting.ps1.j2
+    dest: C:\Windows\Setup\Scripts\Open-Remoting.ps1
 
 - name: Write the answers for each VM's first boot
   ansible.windows.win_template:

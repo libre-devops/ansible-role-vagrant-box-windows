@@ -49,6 +49,15 @@ def test_a_password_with_markup_in_it_survives():
     password = "a<b&c>\"d'"
     root = ET.fromstring(render("unattend.xml", vagrant_box_windows_password=password).encode())
     assert answer(root, ".//u:LocalAccount/u:Password/u:Value") == password
+    assert answer(root, ".//u:AutoLogon/u:Password/u:Value") == password
+
+
+def test_remoting_opens_at_one_automatic_sign_in_of_the_boxs_account():
+    root = ET.fromstring(render("unattend.xml", vagrant_box_windows_user="someone").encode())
+    assert answer(root, ".//u:AutoLogon/u:Username") == "someone"
+    assert answer(root, ".//u:AutoLogon/u:LogonCount") == "1"
+    script = answer(root, ".//u:FirstLogonCommands/u:SynchronousCommand/u:CommandLine").split()[-1]
+    assert f"dest: {script}\n" in (ROOT / "tasks" / "first_boot.yml").read_text()
 
 
 def test_only_the_passes_sysprep_leaves_are_answered():
@@ -66,7 +75,8 @@ def test_remoting_opens_to_the_addresses_given():
 def test_sshd_is_started_only_when_it_is_installed(openssh):
     script = render("Open-Remoting.ps1", vagrant_box_windows_openssh=openssh)
     assert ("Start-Service -Name sshd" in script) is openssh
-    assert "Start-Service -Name WinRM" in script
+    # Vagrant starts as soon as WinRM answers, so everything else is ready before it.
+    assert script.index("Enable-PSRemoting") > script.find("Start-Service -Name sshd")
 
 
 def test_the_keys_are_vagrants_well_known_ones():

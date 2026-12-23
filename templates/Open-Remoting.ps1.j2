@@ -1,32 +1,42 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Opens WinRM and OpenSSH on a new VM made from the box.
+    Opens OpenSSH and WinRM on a new VM made from the box.
 .DESCRIPTION
-    Sysprep resets some of WinRM's settings, so they are set again here rather than relied on. Both
-    services take connections only from the addresses the box was built with.
+    Runs once, elevated, when Windows signs the box's account in for the first time. By then Windows
+    has finished setting itself up. Any earlier, and Vagrant's restart for config.vm.hostname would
+    interrupt that, after which Windows never starts another scheduled task for a user, which is how
+    Vagrant runs a provisioner. WinRM comes last, since Vagrant starts as soon as it answers.
 #>
 [CmdletBinding()]
 param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+Start-Transcript -Path "$PSScriptRoot\Open-Remoting.log" | Out-Null
 
 $allowed = {{ vagrant_box_windows_remote_addresses | map('regex_replace', "^(.*)$", "'\\1'") | join(', ') }}
-
-Set-Service -Name WinRM -StartupType Automatic
-Start-Service -Name WinRM
-Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
-Set-Item -Path WSMan:\localhost\Service\AllowUnencrypted -Value $true
-Set-Item -Path WSMan:\localhost\Service\Auth\Basic -Value $true
-Set-Item -Path WSMan:\localhost\MaxTimeoutms -Value 1800000
-Set-Item -Path WSMan:\localhost\Shell\MaxMemoryPerShellMB -Value 2048
-
-Get-NetFirewallRule -Name 'WINRM-HTTP-In-TCP*' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
 {% if vagrant_box_windows_openssh | bool %}
-Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
 
 # sshd makes this VM's own host keys when it starts.
+Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
 Set-Service -Name sshd -StartupType Automatic
 Start-Service -Name sshd
 {% endif %}
+
+# The build's last step, which no VM needs again.
+Get-ScheduledTask -TaskName vagrant-box-sysprep -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+
+# One sign-in is enough: Windows would do it again after the next restart.
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name AutoAdminLogon -Value '0'
+
+# In the registry, because WinRM's own commands refuse these two on a public network, which is what
+# Windows takes Hyper-V's Default Switch for.
+$service = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WSMAN\Service'
+Set-ItemProperty -Path $service -Name allow_unencrypted -Value 1 -Type DWord
+Set-ItemProperty -Path $service -Name auth_basic -Value 1 -Type DWord
+
+Set-Service -Name WinRM -StartupType Automatic
+Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
+Get-NetFirewallRule -Name 'WINRM-HTTP-In-TCP*' | Set-NetFirewallRule -Enabled True -Profile Any -RemoteAddress $allowed
+Stop-Transcript | Out-Null
