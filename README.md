@@ -67,7 +67,7 @@ Other editions, Server Core among them, are not tested.
 Two things to know:
 
 - Sysprep uses up one of Windows' licence resets. The Windows Server 2025 evaluation has none left afterwards, so Sysprep fails with `0xc004d307` in a VM made from the image.
-- The app that runs Windows 11's setup fails on about one new VM in 20. Windows then restarts and waits at "Why did my PC restart?" for a click. A startup task runs setup again and signs the account in, so that VM takes two to six minutes to come up. `C:\Windows\Setup\Scripts\Watch-FirstBoot.log` says if it happened. The task removes itself once WinRM is open, and `vagrant_box_windows_retry_setup: false` leaves it out.
+- The app that runs Windows 11's setup fails on about one new VM in 20. Windows then restarts and waits at "Why did my PC restart?" for a click. A startup task runs setup again and signs the account in, so that VM takes up to four minutes longer to come up. `C:\Windows\Setup\Scripts\Watch-FirstBoot.log` says if it happened. The task removes itself once WinRM is open, and `vagrant_box_windows_retry_setup: false` leaves it out.
 
 ## Installation
 
